@@ -9,9 +9,10 @@
   --blue: #0a84ff;
   --orange: #ff9f0a;
   --red: #ff453a;
-  --tab-bg: rgba(28, 28, 30, 0.78);
+  --tab-bg: rgba(28, 28, 30, 0.85);
   --shadow: none;
   --radius: 18px;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="light"] {
@@ -25,7 +26,7 @@
   --blue: #007aff;
   --orange: #ff9500;
   --red: #ff3b30;
-  --tab-bg: rgba(255, 255, 255, 0.82);
+  --tab-bg: rgba(255, 255, 255, 0.88);
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
 }
 
@@ -42,6 +43,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .hidden { display: none !important; }
@@ -51,6 +53,29 @@ html, body {
 .num-lg { font-size: 20px; font-weight: 700; }
 .num-xl { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
 
+/* Animations */
+@keyframes tabFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes checkPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes appFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Auth */
 .auth-screen {
   min-height: 100dvh;
@@ -58,6 +83,7 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  animation: appFadeIn 0.28s ease;
 }
 
 .auth-card {
@@ -69,6 +95,7 @@ html, body {
   padding: 32px 24px;
   text-align: center;
   box-shadow: var(--shadow);
+  animation: tabFadeUp 0.35s var(--spring);
 }
 
 .auth-logo {
@@ -108,10 +135,19 @@ input, textarea, select {
   font-size: 16px;
   font-family: inherit;
   outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 input:focus, textarea:focus, select:focus {
   border-color: var(--blue);
+}
+
+button {
+  transition: transform 0.14s var(--spring), background-color 0.2s ease, opacity 0.2s ease;
+}
+
+button:active {
+  transform: scale(0.96);
 }
 
 .btn-primary {
@@ -189,7 +225,8 @@ input:focus, textarea:focus, select:focus {
   margin: 0 auto;
   min-height: 100dvh;
   padding-top: calc(env(safe-area-inset-top) + 12px);
-  padding-bottom: calc(env(safe-area-inset-bottom) + 104px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 78px);
+  animation: appFadeIn 0.25s ease;
 }
 
 .top-bar {
@@ -212,6 +249,7 @@ input:focus, textarea:focus, select:focus {
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.7px;
+  transition: opacity 0.2s ease;
 }
 
 .header-actions {
@@ -224,7 +262,10 @@ input:focus, textarea:focus, select:focus {
 }
 
 .tab-view { display: none; }
-.tab-view.active { display: block; }
+.tab-view.active {
+  display: block;
+  animation: tabFadeUp 0.28s var(--spring);
+}
 
 .card {
   background: var(--surface);
@@ -232,6 +273,7 @@ input:focus, textarea:focus, select:focus {
   border-radius: var(--radius);
   padding: 16px;
   box-shadow: var(--shadow);
+  transition: transform 0.16s var(--spring), background-color 0.25s ease;
 }
 
 .card-label {
@@ -268,6 +310,12 @@ input:focus, textarea:focus, select:focus {
   cursor: pointer;
 }
 
+.bento-cal:active,
+.bento-weight:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
 .ring-wrap {
   position: relative;
   width: 72px;
@@ -294,7 +342,7 @@ input:focus, textarea:focus, select:focus {
   stroke-linecap: round;
   stroke-dasharray: 213.6;
   stroke-dashoffset: 213.6;
-  transition: stroke-dashoffset 0.35s ease;
+  transition: stroke-dashoffset 0.55s var(--spring);
 }
 
 .ring-center {
@@ -342,6 +390,7 @@ input:focus, textarea:focus, select:focus {
   justify-content: space-between;
   gap: 12px;
   box-shadow: var(--shadow);
+  transition: transform 0.16s var(--spring), background-color 0.25s ease;
 }
 
 .item-main {
@@ -364,13 +413,14 @@ input:focus, textarea:focus, select:focus {
   background: transparent;
   color: transparent;
   cursor: pointer;
-  transition: 0.18s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s var(--spring);
 }
 
 .check-circle.done {
   background: var(--accent);
   border-color: var(--accent);
   color: #000;
+  animation: checkPop 0.28s var(--spring);
 }
 
 .item-title {
@@ -379,6 +429,7 @@ input:focus, textarea:focus, select:focus {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 0.2s ease;
 }
 
 .item-title.done {
@@ -424,7 +475,7 @@ input:focus, textarea:focus, select:focus {
   height: 100%;
   width: 0%;
   border-radius: 99px;
-  transition: width 0.3s ease;
+  transition: width 0.45s var(--spring);
 }
 .bar-fill.p { background: var(--blue); }
 .bar-fill.f { background: var(--orange); }
@@ -447,6 +498,7 @@ input:focus, textarea:focus, select:focus {
   padding: 10px 12px;
   font-size: 13px;
   cursor: pointer;
+  transition: transform 0.14s var(--spring), background-color 0.2s ease;
 }
 .chip strong { display: block; font-size: 14px; margin-bottom: 2px; }
 
@@ -489,6 +541,7 @@ input:focus, textarea:focus, select:focus {
   background: var(--accent);
   color: #000;
   border-color: var(--accent);
+  animation: checkPop 0.24s var(--spring);
 }
 
 /* Timer */
@@ -503,20 +556,24 @@ input:focus, textarea:focus, select:focus {
   gap: 6px;
 }
 
-/* Floating Tab Bar */
+/* Закреплённое нижнее меню (классический iOS Tab Bar) */
 .tab-bar {
   position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
-  width: calc(100% - 32px);
-  max-width: 440px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
   background: var(--tab-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--border);
-  border-radius: 26px;
-  padding: 6px;
+  border-top: 1px solid var(--border);
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  border-radius: 0;
+  padding: 6px 12px calc(env(safe-area-inset-bottom) + 4px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   z-index: 50;
@@ -531,7 +588,7 @@ input:focus, textarea:focus, select:focus {
   align-items: center;
   gap: 3px;
   padding: 8px 4px;
-  border-radius: 20px;
+  border-radius: 14px;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -542,18 +599,25 @@ input:focus, textarea:focus, select:focus {
   background: rgba(10, 132, 255, 0.12);
 }
 
-/* Bottom Sheet */
+/* Bottom Sheet (с плавным выездом снизу) */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.52);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
   z-index: 90;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .sheet {
   position: fixed;
   left: 50%;
-  transform: translateX(-50%);
   bottom: 0;
   width: 100%;
   max-width: 540px;
@@ -562,7 +626,15 @@ input:focus, textarea:focus, select:focus {
   background: var(--surface);
   border-radius: 24px 24px 0 0;
   padding: 10px 18px calc(env(safe-area-inset-bottom) + 22px);
+  transform: translate(-50%, 100%);
+  transition: transform 0.34s var(--spring);
+  pointer-events: none;
   z-index: 100;
+}
+
+.sheet.open {
+  transform: translate(-50%, 0);
+  pointer-events: auto;
 }
 
 .sheet-handle {
