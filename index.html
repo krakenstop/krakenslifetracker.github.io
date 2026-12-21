@@ -8,11 +8,19 @@
   <meta name="apple-mobile-web-app-title" content="LifeOS" />
   <meta name="theme-color" content="#000000" id="theme-color-meta" />
   <title>LifeOS</title>
-  <link rel="manifest" href="manifest.json?v=4" />
+  <link rel="manifest" href="manifest.json?v=5" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-inner">
+      <div class="splash-dot"></div>
+      <div class="splash-title">LifeOS</div>
+    </div>
+  </div>
 
   <!-- Экран входа (скрыт по умолчанию, чтобы не мигал при запуске) -->
   <div id="auth-screen" class="auth-screen hidden">
@@ -186,7 +194,7 @@
 
     </main>
 
-    <!-- Закреплённое нижнее меню -->
+    <!-- Плавающая капсула в самом низу экрана -->
     <nav class="tab-bar" role="tablist">
       <button class="tab-btn active" data-tab="today">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
@@ -219,6 +227,6 @@
     <div id="sheet-body" class="sheet-body"></div>
   </div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
