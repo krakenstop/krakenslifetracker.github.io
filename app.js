@@ -42,6 +42,17 @@ let timerInterval = null;
 let timerSeconds = 90;
 let timerRunning = false;
 
+// Скрытие Splash Screen
+let splashHidden = false;
+function hideSplash() {
+  if (splashHidden) return;
+  splashHidden = true;
+  const el = document.getElementById("splash-screen");
+  if (!el) return;
+  el.classList.add("hide");
+  setTimeout(() => el.remove(), 400);
+}
+
 const todayKey = () => {
   const d = new Date();
   const y = d.getFullYear();
@@ -116,6 +127,14 @@ const loginForm = $("login-form");
 const authError = $("auth-error");
 const loginBtn = $("login-btn");
 
+// Точечная анимация pop только для конкретного элемента
+function triggerPop(el) {
+  if (!el) return;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+}
+
 // Тема
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
@@ -148,7 +167,11 @@ if (localStorage.getItem(AUTH_FLAG_KEY) === "1") {
   authScreen.classList.add("hidden");
   appEl.classList.remove("hidden");
   renderAll();
+  setTimeout(hideSplash, 380);
 }
+
+// Страховочный таймер, чтобы сплэш гарантированно скрылся
+setTimeout(hideSplash, 2200);
 
 // Авторизация
 loginForm.addEventListener("submit", async (e) => {
@@ -188,6 +211,7 @@ onAuthStateChanged(auth, (user) => {
         saveState();
       }
       renderAll();
+      hideSplash();
     });
   } else {
     localStorage.removeItem(AUTH_FLAG_KEY);
@@ -195,6 +219,7 @@ onAuthStateChanged(auth, (user) => {
     appEl.classList.add("hidden");
     authScreen.classList.remove("hidden");
     userDataRef = null;
+    hideSplash();
   }
 });
 
@@ -235,7 +260,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Bottom Sheet (с плавным открытием и закрытием)
+// Bottom Sheet
 const sheet = $("sheet");
 const sheetBackdrop = $("sheet-backdrop");
 const sheetTitle = $("sheet-title");
@@ -352,19 +377,30 @@ function renderToday() {
         const d = getDay();
         if (!h) return;
         const cur = Number(d.habits[id]) || 0;
-        d.habits[id] = cur >= (h.type === "check" ? 1 : h.target || 1) ? 0 : h.type === "check" ? 1 : h.target || 1;
+        const target = h.type === "check" ? 1 : h.target || 1;
+        d.habits[id] = cur >= target ? 0 : target;
         saveState();
         renderAll();
+        // Анимируем только ту галочку, по которой нажали
+        const newBtn = list.querySelector(`[data-habit-toggle="${id}"]`);
+        triggerPop(newBtn);
       });
     });
 
     list.querySelectorAll("[data-habit-inc]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.habitInc;
+        const h = state.habits.find((x) => x.id === id);
         const d = getDay();
-        d.habits[id] = (Number(d.habits[id]) || 0) + 1;
+        const prev = Number(d.habits[id]) || 0;
+        const next = prev + 1;
+        d.habits[id] = next;
         saveState();
         renderAll();
+        if (h && prev < (h.target || 1) && next >= (h.target || 1)) {
+          const newCheck = list.querySelector(`[data-habit-toggle="${id}"]`);
+          triggerPop(newCheck);
+        }
       });
     });
   }
@@ -392,10 +428,14 @@ $("today-note").addEventListener("input", (e) => {
 
 document.querySelectorAll("#energy-pills button").forEach((b) => {
   b.addEventListener("click", () => {
+    const val = Number(b.dataset.val);
     const d = getDay();
-    d.energy = Number(b.dataset.val);
+    d.energy = val;
+    document.querySelectorAll("#energy-pills button").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.val) === val);
+    });
+    triggerPop(b);
     saveState();
-    renderToday();
   });
 });
 
