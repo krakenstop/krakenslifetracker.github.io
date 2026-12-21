@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="LifeOS" />
   <meta name="theme-color" content="#000000" id="theme-color-meta" />
   <title>LifeOS</title>
-  <link rel="manifest" href="manifest.json?v=6" />
+  <link rel="manifest" href="manifest.json?v=7" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
 
@@ -42,11 +42,18 @@
 
     <!-- Верхняя панель -->
     <header class="top-bar">
-      <div>
+      <div class="top-bar-left">
         <div class="date-label" id="header-date">Сегодня</div>
         <h1 class="page-title" id="page-title">Сегодня</h1>
       </div>
       <div class="header-actions">
+        <button class="icon-btn" id="stats-btn" title="Прогресс и статистика" aria-label="Прогресс">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </button>
         <button class="icon-btn" id="theme-toggle" title="Сменить тему" aria-label="Сменить тему">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
@@ -66,6 +73,18 @@
 
       <!-- 1. СЕГОДНЯ -->
       <section id="tab-today" class="tab-view active">
+
+        <!-- Переключатель дат -->
+        <div class="date-switcher">
+          <button class="date-nav-btn" id="date-prev-btn" aria-label="Предыдущий день">‹</button>
+          <button class="date-current-btn" id="date-picker-btn">
+            <span id="active-date-label">Сегодня</span>
+            <input type="date" id="date-picker-input" class="date-hidden-input" />
+          </button>
+          <button class="date-nav-btn" id="date-next-btn" aria-label="Следующий день">›</button>
+          <button class="date-today-pill hidden" id="date-today-btn">Сегодня</button>
+        </div>
+
         <div class="bento-grid">
           <div class="card bento-cal" id="today-cal-card">
             <div class="ring-wrap">
@@ -123,7 +142,7 @@
         <div class="card macro-summary">
           <div class="macro-top">
             <div>
-              <div class="card-label">Съедено сегодня</div>
+              <div class="card-label" id="food-date-label">Съедено сегодня</div>
               <div class="num-xl"><span id="food-cal-total">0</span> <span class="muted small" id="food-cal-goal-label">/ 2200 ккал</span></div>
             </div>
             <button class="btn-pill" id="open-add-food-btn">+ Еда</button>
@@ -227,6 +246,6 @@
     <div id="sheet-body" class="sheet-body"></div>
   </div>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
