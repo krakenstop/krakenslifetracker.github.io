@@ -100,14 +100,8 @@ html, body {
 
 /* Animations */
 @keyframes tabFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes checkPop {
@@ -121,7 +115,6 @@ html, body {
   to { opacity: 1; }
 }
 
-/* Класс точечной анимации только для нажатого элемента */
 .pop {
   animation: checkPop 0.28s var(--spring);
 }
@@ -551,6 +544,65 @@ button:active {
 }
 .chip strong { display: block; font-size: 14px; margin-bottom: 2px; }
 
+/* Food Search */
+.food-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.food-result-item {
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.food-result-item:active {
+  transform: scale(0.98);
+}
+
+.food-result-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.food-result-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.food-calc-box {
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.food-calc-preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.food-calc-preview strong {
+  font-size: 16px;
+  color: var(--accent);
+}
+
 /* Note & Energy */
 .note-card textarea {
   background: transparent;
@@ -644,7 +696,7 @@ button:active {
   background: rgba(10, 132, 255, 0.12);
 }
 
-/* Bottom Sheet (с плавным выездом снизу) */
+/* Bottom Sheet */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
