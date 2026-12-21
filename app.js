@@ -31,6 +31,15 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
+// Загрузка локальной базы продуктов
+let foodDB = [];
+fetch("./foods.json?v=6")
+  .then((r) => r.json())
+  .then((data) => {
+    if (Array.isArray(data)) foodDB = data;
+  })
+  .catch(() => {});
+
 // Ключи локального кэша для мгновенного старта без мигания формы входа
 const AUTH_FLAG_KEY = "lifeos_logged_in";
 const STATE_CACHE_KEY = "lifeos_state_cache";
@@ -381,7 +390,6 @@ function renderToday() {
         d.habits[id] = cur >= target ? 0 : target;
         saveState();
         renderAll();
-        // Анимируем только ту галочку, по которой нажали
         const newBtn = list.querySelector(`[data-habit-toggle="${id}"]`);
         triggerPop(newBtn);
       });
@@ -527,7 +535,7 @@ function renderFood() {
           <div class="item-main">
             <div>
               <div class="item-title">${escapeHtml(f.name)}</div>
-              <div class="item-sub">${f.cal} ккал · Б ${f.p || 0} / Ж ${f.f || 0} / У ${f.c || 0}</div>
+              <div class="item-sub">${Math.round(f.cal)} ккал · Б ${Math.round(f.p || 0)} / Ж ${Math.round(f.f || 0)} / У ${Math.round(f.c || 0)}</div>
             </div>
           </div>
           <button class="btn-secondary small-btn" data-del-food="${f.id}">✕</button>
@@ -546,20 +554,198 @@ function renderFood() {
   }
 }
 
+// Шторка добавления еды с живым поиском по foods.json + Open Food Facts
 $("open-add-food-btn").addEventListener("click", () => {
+  let selectedItem = null;
+
   openSheet(
-    "Добавить приём пищи",
+    "Добавить еду",
     `
-    <input type="text" id="f-name" placeholder="Название (например, Омлет из 3 яиц)" />
+    <input type="text" id="food-search" placeholder="Поиск: яйцо, гречка, грудка..." autocomplete="off" />
+    <div id="food-results" class="food-results"></div>
+    <button class="btn-secondary small-btn hidden" id="off-search-btn">Искать в сети (Open Food Facts)</button>
+
+    <div id="food-selected-box" class="food-calc-box hidden">
+      <div id="food-selected-name" style="font-weight:600; font-size:15px;"></div>
+      <div class="form-row">
+        <div>
+          <label class="muted small" id="food-qty-label">Вес (г)</label>
+          <input type="number" id="food-qty" value="100" min="1" step="any" />
+        </div>
+        <div>
+          <label class="muted small">Единица</label>
+          <select id="food-unit">
+            <option value="g">граммы</option>
+            <option value="pcs">шт.</option>
+          </select>
+        </div>
+      </div>
+      <div class="food-calc-preview">
+        <strong id="calc-cal">0 ккал</strong>
+        <span class="muted" id="calc-macro">Б 0 / Ж 0 / У 0</span>
+      </div>
+      <button class="btn-primary" id="food-add-selected">Добавить в дневник</button>
+    </div>
+
+    <div class="muted small" style="text-align:center; margin-top:4px;">или ввести вручную</div>
+    <input type="text" id="f-name" placeholder="Название" />
     <input type="number" id="f-cal" placeholder="Калории (ккал)" />
     <div class="form-row-3">
       <input type="number" id="f-p" placeholder="Б (г)" />
       <input type="number" id="f-f" placeholder="Ж (г)" />
       <input type="number" id="f-c" placeholder="У (г)" />
     </div>
-    <button class="btn-primary" id="f-save">Добавить</button>
+    <button class="btn-secondary" id="f-save">Добавить вручную</button>
     `,
     (body) => {
+      const searchEl = body.querySelector("#food-search");
+      const resultsEl = body.querySelector("#food-results");
+      const offBtn = body.querySelector("#off-search-btn");
+      const selBox = body.querySelector("#food-selected-box");
+      const selName = body.querySelector("#food-selected-name");
+      const qtyEl = body.querySelector("#food-qty");
+      const qtyLabel = body.querySelector("#food-qty-label");
+      const unitEl = body.querySelector("#food-unit");
+      const calcCal = body.querySelector("#calc-cal");
+      const calcMacro = body.querySelector("#calc-macro");
+
+      function updateCalc() {
+        if (!selectedItem) return;
+        const qty = parseFloat(qtyEl.value) || 0;
+        const unit = unitEl.value;
+        let grams = qty;
+        if (unit === "pcs") {
+          const pw = selectedItem.pieceWeight || 100;
+          grams = qty * pw;
+          qtyLabel.textContent = `Количество (1 шт ≈ ${pw} г)`;
+        } else {
+          qtyLabel.textContent = "Вес (г)";
+        }
+        const factor = grams / 100;
+        const cal = Math.round((selectedItem.cal || 0) * factor);
+        const p = Math.round((selectedItem.p || 0) * factor);
+        const f = Math.round((selectedItem.f || 0) * factor);
+        const c = Math.round((selectedItem.c || 0) * factor);
+        calcCal.textContent = `${cal} ккал`;
+        calcMacro.textContent = `Б ${p} / Ж ${f} / У ${c}`;
+      }
+
+      function selectProduct(item) {
+        selectedItem = item;
+        selName.textContent = item.name;
+        if (item.unit === "pcs" && item.pieceWeight) {
+          unitEl.value = "pcs";
+          qtyEl.value = item.default || 1;
+        } else {
+          unitEl.value = "g";
+          qtyEl.value = item.default || 100;
+        }
+        selBox.classList.remove("hidden");
+        resultsEl.innerHTML = "";
+        offBtn.classList.add("hidden");
+        updateCalc();
+      }
+
+      function renderResults(items) {
+        if (!items.length) {
+          resultsEl.innerHTML = `<div class="muted small" style="padding:6px 2px;">В локальной базе не найдено. Попробуй поиск в сети.</div>`;
+          return;
+        }
+        resultsEl.innerHTML = items
+          .slice(0, 12)
+          .map(
+            (item, i) => `
+            <button type="button" class="food-result-item" data-idx="${i}">
+              <div>
+                <div class="food-result-name">${escapeHtml(item.name)}</div>
+                <div class="food-result-meta">на 100 г: ${Math.round(item.cal)} ккал · Б${item.p} Ж${item.f} У${item.c}</div>
+              </div>
+              <span class="muted small">+</span>
+            </button>`
+          )
+          .join("");
+
+        resultsEl.querySelectorAll("[data-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectProduct(items[Number(btn.dataset.idx)]);
+          });
+        });
+      }
+
+      searchEl.addEventListener("input", () => {
+        const q = searchEl.value.trim().toLowerCase();
+        selBox.classList.add("hidden");
+        if (q.length < 2) {
+          resultsEl.innerHTML = "";
+          offBtn.classList.add("hidden");
+          return;
+        }
+        const matches = foodDB.filter((item) => item.name.toLowerCase().includes(q));
+        renderResults(matches);
+        offBtn.classList.remove("hidden");
+        offBtn.textContent = `Искать «${searchEl.value.trim()}» в сети`;
+      });
+
+      offBtn.addEventListener("click", async () => {
+        const q = searchEl.value.trim();
+        if (!q) return;
+        offBtn.disabled = true;
+        offBtn.textContent = "Поиск в Open Food Facts...";
+        try {
+          const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=10`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const items = (data.products || [])
+            .map((p) => {
+              const n = p.nutriments || {};
+              const name = (p.product_name_ru || p.product_name || "").trim();
+              const cal = Number(n["energy-kcal_100g"]) || 0;
+              if (!name || !cal) return null;
+              return {
+                name: p.brands ? `${name} (${p.brands.split(",")[0]})` : name,
+                cal: Math.round(cal),
+                p: Number((n.proteins_100g || 0).toFixed(1)),
+                f: Number((n.fat_100g || 0).toFixed(1)),
+                c: Number((n.carbohydrates_100g || 0).toFixed(1)),
+                unit: "g",
+                default: 100
+              };
+            })
+            .filter(Boolean);
+          renderResults(items);
+        } catch {
+          resultsEl.innerHTML = `<div class="muted small">Не удалось подключиться к Open Food Facts.</div>`;
+        } finally {
+          offBtn.disabled = false;
+          offBtn.textContent = `Искать «${q}» в сети`;
+        }
+      });
+
+      qtyEl.addEventListener("input", updateCalc);
+      unitEl.addEventListener("change", updateCalc);
+
+      body.querySelector("#food-add-selected").addEventListener("click", () => {
+        if (!selectedItem) return;
+        const qty = parseFloat(qtyEl.value) || 0;
+        if (!qty) return;
+        const unit = unitEl.value;
+        const grams = unit === "pcs" ? qty * (selectedItem.pieceWeight || 100) : qty;
+        const factor = grams / 100;
+        const label = unit === "pcs" ? `${qty} шт` : `${Math.round(grams)} г`;
+        const d = getDay();
+        d.foods.push({
+          id: "f" + Date.now(),
+          name: `${selectedItem.name} (${label})`,
+          cal: Math.round((selectedItem.cal || 0) * factor),
+          p: Math.round((selectedItem.p || 0) * factor),
+          f: Math.round((selectedItem.f || 0) * factor),
+          c: Math.round((selectedItem.c || 0) * factor)
+        });
+        saveState();
+        closeSheet();
+        renderAll();
+      });
+
       body.querySelector("#f-save").addEventListener("click", () => {
         const name = body.querySelector("#f-name").value.trim();
         const cal = Number(body.querySelector("#f-cal").value) || 0;
