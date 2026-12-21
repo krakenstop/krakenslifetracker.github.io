@@ -31,7 +31,10 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-// Состояние приложения
+// Ключи локального кэша для мгновенного старта без мигания формы входа
+const AUTH_FLAG_KEY = "lifeos_logged_in";
+const STATE_CACHE_KEY = "lifeos_state_cache";
+
 let currentUser = null;
 let userDataRef = null;
 let noteSaveTimer = null;
@@ -72,7 +75,38 @@ const defaultState = () => ({
   days: {}
 });
 
-let state = defaultState();
+function normalizeState(val) {
+  const def = defaultState();
+  if (!val) return def;
+  return {
+    settings: { ...def.settings, ...(val.settings || {}) },
+    habits: Array.isArray(val.habits) ? val.habits : Object.values(val.habits || {}),
+    goals: Array.isArray(val.goals) ? val.goals : Object.values(val.goals || {}),
+    foodTemplates: Array.isArray(val.foodTemplates)
+      ? val.foodTemplates
+      : Object.values(val.foodTemplates || def.foodTemplates),
+    weights: Array.isArray(val.weights) ? val.weights : Object.values(val.weights || {}),
+    workouts: Array.isArray(val.workouts) ? val.workouts : Object.values(val.workouts || {}),
+    days: val.days || {}
+  };
+}
+
+function loadCachedState() {
+  try {
+    const raw = localStorage.getItem(STATE_CACHE_KEY);
+    return raw ? normalizeState(JSON.parse(raw)) : defaultState();
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveStateCache() {
+  try {
+    localStorage.setItem(STATE_CACHE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+let state = loadCachedState();
 
 // DOM
 const $ = (id) => document.getElementById(id);
@@ -109,6 +143,13 @@ function updateHeaderDate() {
 }
 updateHeaderDate();
 
+// Мгновенный показ приложения, если уже были залогинены
+if (localStorage.getItem(AUTH_FLAG_KEY) === "1") {
+  authScreen.classList.add("hidden");
+  appEl.classList.remove("hidden");
+  renderAll();
+}
+
 // Авторизация
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -133,24 +174,15 @@ loginForm.addEventListener("submit", async (e) => {
 onAuthStateChanged(auth, (user) => {
   currentUser = user;
   if (user) {
+    localStorage.setItem(AUTH_FLAG_KEY, "1");
     authScreen.classList.add("hidden");
     appEl.classList.remove("hidden");
     userDataRef = ref(db, `users/${user.uid}`);
     onValue(userDataRef, (snapshot) => {
       const val = snapshot.val();
       if (val) {
-        const def = defaultState();
-        state = {
-          settings: { ...def.settings, ...(val.settings || {}) },
-          habits: Array.isArray(val.habits) ? val.habits : Object.values(val.habits || {}),
-          goals: Array.isArray(val.goals) ? val.goals : Object.values(val.goals || {}),
-          foodTemplates: Array.isArray(val.foodTemplates)
-            ? val.foodTemplates
-            : Object.values(val.foodTemplates || def.foodTemplates),
-          weights: Array.isArray(val.weights) ? val.weights : Object.values(val.weights || {}),
-          workouts: Array.isArray(val.workouts) ? val.workouts : Object.values(val.workouts || {}),
-          days: val.days || {}
-        };
+        state = normalizeState(val);
+        saveStateCache();
       } else {
         state = defaultState();
         saveState();
@@ -158,13 +190,16 @@ onAuthStateChanged(auth, (user) => {
       renderAll();
     });
   } else {
-    authScreen.classList.remove("hidden");
+    localStorage.removeItem(AUTH_FLAG_KEY);
+    localStorage.removeItem(STATE_CACHE_KEY);
     appEl.classList.add("hidden");
+    authScreen.classList.remove("hidden");
     userDataRef = null;
   }
 });
 
 function saveState() {
+  saveStateCache();
   if (!userDataRef) return;
   set(userDataRef, state).catch((err) => console.error("Ошибка сохранения:", err));
 }
@@ -191,6 +226,7 @@ const tabTitles = {
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const tab = btn.dataset.tab;
+    if (btn.classList.contains("active")) return;
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
     btn.classList.add("active");
@@ -199,7 +235,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Bottom Sheet
+// Bottom Sheet (с плавным открытием и закрытием)
 const sheet = $("sheet");
 const sheetBackdrop = $("sheet-backdrop");
 const sheetTitle = $("sheet-title");
@@ -208,15 +244,19 @@ const sheetBody = $("sheet-body");
 function openSheet(title, html, onReady) {
   sheetTitle.textContent = title;
   sheetBody.innerHTML = html;
-  sheetBackdrop.classList.remove("hidden");
-  sheet.classList.remove("hidden");
+  sheetBackdrop.classList.add("open");
+  sheet.classList.add("open");
   if (onReady) onReady(sheetBody);
 }
 
 function closeSheet() {
-  sheet.classList.add("hidden");
-  sheetBackdrop.classList.add("hidden");
-  sheetBody.innerHTML = "";
+  sheet.classList.remove("open");
+  sheetBackdrop.classList.remove("open");
+  setTimeout(() => {
+    if (!sheet.classList.contains("open")) {
+      sheetBody.innerHTML = "";
+    }
+  }, 300);
 }
 
 $("sheet-close").addEventListener("click", closeSheet);
