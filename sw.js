@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifeos-v1';
+const CACHE_NAME = 'lifeos-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -24,7 +24,6 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  // Запросы к Firebase не кэшируем
   if (e.request.url.includes('firebase') || e.request.url.includes('googleapis')) {
     return;
   }
@@ -33,7 +32,6 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Задел под будущие push-уведомления
 self.addEventListener('push', (e) => {
   const data = e.data ? e.data.json() : { title: 'LifeOS', body: 'Время отметить привычки!' };
   e.waitUntil(
