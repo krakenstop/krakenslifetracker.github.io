@@ -53,6 +53,51 @@ html, body {
 .num-lg { font-size: 20px; font-weight: 700; }
 .num-xl { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
 
+/* Splash Screen */
+@keyframes splashPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.18); opacity: 0.75; }
+}
+
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.splash-screen.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.splash-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: splashPulse 1.1s ease-in-out infinite;
+}
+
+.splash-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--text);
+}
+
 /* Animations */
 @keyframes tabFadeUp {
   from {
@@ -74,6 +119,11 @@ html, body {
 @keyframes appFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* Класс точечной анимации только для нажатого элемента */
+.pop {
+  animation: checkPop 0.28s var(--spring);
 }
 
 /* Auth */
@@ -420,7 +470,6 @@ button:active {
   background: var(--accent);
   border-color: var(--accent);
   color: #000;
-  animation: checkPop 0.28s var(--spring);
 }
 
 .item-title {
@@ -541,7 +590,6 @@ button:active {
   background: var(--accent);
   color: #000;
   border-color: var(--accent);
-  animation: checkPop 0.24s var(--spring);
 }
 
 /* Timer */
