@@ -14,8 +14,8 @@
 </head>
 <body>
 
-  <!-- Экран входа -->
-  <div id="auth-screen" class="auth-screen">
+  <!-- Экран входа (скрыт по умолчанию, чтобы не мигал при запуске) -->
+  <div id="auth-screen" class="auth-screen hidden">
     <div class="auth-card">
       <div class="auth-logo">●</div>
       <h1>LifeOS</h1>
@@ -186,7 +186,7 @@
 
     </main>
 
-    <!-- Плавающее нижнее меню (Floating Tab Bar) -->
+    <!-- Закреплённое нижнее меню -->
     <nav class="tab-bar" role="tablist">
       <button class="tab-btn active" data-tab="today">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
@@ -209,8 +209,8 @@
   </div>
 
   <!-- Универсальная шторка (Bottom Sheet) -->
-  <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
-  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div id="sheet-backdrop" class="sheet-backdrop"></div>
+  <div id="sheet" class="sheet" role="dialog" aria-modal="true">
     <div class="sheet-handle"></div>
     <div class="sheet-header">
       <h3 id="sheet-title">Добавить</h3>
