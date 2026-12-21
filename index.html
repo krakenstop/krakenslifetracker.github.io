@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LifeOS" />
+  <meta name="theme-color" content="#000000" id="theme-color-meta" />
+  <title>LifeOS</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Экран входа -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">●</div>
+      <h1>LifeOS</h1>
+      <p class="muted">Личный трекер. Вход по доступу.</p>
+      <form id="login-form" autocomplete="on">
+        <input type="email" id="login-email" placeholder="Email" required autocomplete="username" />
+        <input type="password" id="login-password" placeholder="Пароль" required autocomplete="current-password" />
+        <button type="submit" class="btn-primary" id="login-btn">Войти</button>
+      </form>
+      <p id="auth-error" class="auth-error"></p>
+    </div>
+  </div>
+
+  <!-- Основное приложение -->
+  <div id="app" class="app hidden">
+
+    <!-- Верхняя панель -->
+    <header class="top-bar">
+      <div>
+        <div class="date-label" id="header-date">Сегодня</div>
+        <h1 class="page-title" id="page-title">Сегодня</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="theme-toggle" title="Сменить тему" aria-label="Сменить тему">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settings-btn" title="Настройки" aria-label="Настройки">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Контент вкладок -->
+    <main class="main-content">
+
+      <!-- 1. СЕГОДНЯ -->
+      <section id="tab-today" class="tab-view active">
+        <div class="bento-grid">
+          <div class="card bento-cal" id="today-cal-card">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 80 80" class="progress-ring">
+                <circle cx="40" cy="40" r="34" class="ring-bg" />
+                <circle cx="40" cy="40" r="34" class="ring-fg" id="today-cal-ring" />
+              </svg>
+              <div class="ring-center">
+                <span class="num-lg" id="today-cal-val">0</span>
+                <span class="ring-sub">ккал</span>
+              </div>
+            </div>
+            <div class="bento-meta">
+              <div class="card-label">Питание</div>
+              <div class="muted small" id="today-cal-goal">из 2200 ккал</div>
+            </div>
+          </div>
+
+          <div class="card bento-weight" id="today-weight-card">
+            <div class="card-label">Вес</div>
+            <div class="weight-val">
+              <span class="num-xl" id="today-weight-val">—</span>
+              <span class="muted small">кг</span>
+            </div>
+            <div class="muted small" id="today-weight-diff">Нажми, чтобы записать</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Привычки и навыки</h2>
+          <button class="text-btn" id="quick-add-habit-btn">+ Добавить</button>
+        </div>
+        <div id="today-habits-list" class="list-stack"></div>
+
+        <div class="section-header">
+          <h2>Дневная заметка</h2>
+        </div>
+        <div class="card note-card">
+          <textarea id="today-note" rows="3" placeholder="Как прошёл день? Что получилось хорошо..."></textarea>
+          <div class="note-footer">
+            <div class="energy-pills" id="energy-pills">
+              <button data-val="1">1</button>
+              <button data-val="2">2</button>
+              <button data-val="3">3</button>
+              <button data-val="4">4</button>
+              <button data-val="5">5</button>
+            </div>
+            <span class="muted small" id="note-status">Энергия</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. ПИТАНИЕ -->
+      <section id="tab-food" class="tab-view">
+        <div class="card macro-summary">
+          <div class="macro-top">
+            <div>
+              <div class="card-label">Съедено сегодня</div>
+              <div class="num-xl"><span id="food-cal-total">0</span> <span class="muted small" id="food-cal-goal-label">/ 2200 ккал</span></div>
+            </div>
+            <button class="btn-pill" id="open-add-food-btn">+ Еда</button>
+          </div>
+          <div class="macro-bars">
+            <div class="macro-item">
+              <div class="macro-row"><span>Белки</span><span class="num" id="food-p-val">0 г</span></div>
+              <div class="bar-track"><div class="bar-fill p" id="food-p-bar"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-row"><span>Жиры</span><span class="num" id="food-f-val">0 г</span></div>
+              <div class="bar-track"><div class="bar-fill f" id="food-f-bar"></div></div>
+            </div>
+            <div class="macro-item">
+              <div class="macro-row"><span>Углеводы</span><span class="num" id="food-c-val">0 г</span></div>
+              <div class="bar-track"><div class="bar-fill c" id="food-c-bar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Быстрые шаблоны</h2>
+          <button class="text-btn" id="open-add-template-btn">+ Шаблон</button>
+        </div>
+        <div id="food-templates-list" class="chips-scroll"></div>
+
+        <div class="section-header">
+          <h2>Дневник за день</h2>
+        </div>
+        <div id="food-log-list" class="list-stack"></div>
+      </section>
+
+      <!-- 3. ПРИВЫЧКИ И ЦЕЛИ -->
+      <section id="tab-habits" class="tab-view">
+        <div class="section-header">
+          <h2>Привычки</h2>
+          <button class="text-btn" id="open-add-habit-btn">+ Новая</button>
+        </div>
+        <div id="all-habits-list" class="list-stack"></div>
+
+        <div class="section-header">
+          <h2>Цели и проекты</h2>
+          <button class="text-btn" id="open-add-goal-btn">+ Цель</button>
+        </div>
+        <div id="goals-list" class="list-stack"></div>
+      </section>
+
+      <!-- 4. СПОРТ -->
+      <section id="tab-sport" class="tab-view">
+        <div class="card timer-card">
+          <div>
+            <div class="card-label">Таймер отдыха</div>
+            <div class="num-xl" id="rest-timer-display">01:30</div>
+          </div>
+          <div class="timer-actions">
+            <button class="btn-secondary small-btn" data-sec="60">60с</button>
+            <button class="btn-secondary small-btn" data-sec="90">90с</button>
+            <button class="btn-primary small-btn" id="timer-toggle-btn">Старт</button>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Тренировки</h2>
+          <button class="text-btn" id="open-add-workout-btn">+ Записать</button>
+        </div>
+        <div id="workouts-list" class="list-stack"></div>
+      </section>
+
+    </main>
+
+    <!-- Плавающее нижнее меню (Floating Tab Bar) -->
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="today">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Сегодня</span>
+      </button>
+      <button class="tab-btn" data-tab="food">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        <span>Питание</span>
+      </button>
+      <button class="tab-btn" data-tab="habits">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+        <span>Цели</span>
+      </button>
+      <button class="tab-btn" data-tab="sport">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+        <span>Спорт</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- Универсальная шторка (Bottom Sheet) -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+  <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h3 id="sheet-title">Добавить</h3>
+      <button class="icon-btn" id="sheet-close" aria-label="Закрыть">✕</button>
+    </div>
+    <div id="sheet-body" class="sheet-body"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
