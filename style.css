@@ -556,26 +556,23 @@ button:active {
   gap: 6px;
 }
 
-/* Закреплённое нижнее меню (классический iOS Tab Bar) */
+/* Плавающая капсула в самом низу экрана */
 .tab-bar {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  max-width: 540px;
-  margin: 0 auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(10px, calc(env(safe-area-inset-bottom) - 18px));
+  width: calc(100% - 28px);
+  max-width: 440px;
   background: var(--tab-bg);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border);
-  border-left: none;
-  border-right: none;
-  border-bottom: none;
-  border-radius: 0;
-  padding: 6px 12px calc(env(safe-area-inset-bottom) + 4px);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 6px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
   z-index: 50;
 }
 
@@ -588,7 +585,7 @@ button:active {
   align-items: center;
   gap: 3px;
   padding: 8px 4px;
-  border-radius: 14px;
+  border-radius: 20px;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
