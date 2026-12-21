@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifeos-v4';
+const CACHE_NAME = 'lifeos-v5';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
