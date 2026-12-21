@@ -62,12 +62,41 @@ function hideSplash() {
   setTimeout(() => el.remove(), 400);
 }
 
-const todayKey = () => {
-  const d = new Date();
+const formatDateKey = (d) => {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+};
+
+const parseDateKey = (key) => {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const todayKey = () => formatDateKey(new Date());
+
+const shiftDateKey = (key, deltaDays) => {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + deltaDays);
+  return formatDateKey(d);
+};
+
+// Текущая выбранная дата для просмотра/редактирования
+let selectedDate = todayKey();
+
+const formatReadableDate = (key) => {
+  const tk = todayKey();
+  const yk = shiftDateKey(tk, -1);
+  if (key === tk) return "Сегодня";
+  if (key === yk) return "Вчера";
+  const d = parseDateKey(key);
+  return d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" });
+};
+
+const formatShortDate = (key) => {
+  const d = parseDateKey(key);
+  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
 };
 
 const defaultState = () => ({
@@ -136,7 +165,6 @@ const loginForm = $("login-form");
 const authError = $("auth-error");
 const loginBtn = $("login-btn");
 
-// Точечная анимация pop только для конкретного элемента
 function triggerPop(el) {
   if (!el) return;
   el.classList.remove("pop");
@@ -164,12 +192,38 @@ $("theme-toggle").addEventListener("click", () => {
   applyTheme(cur === "dark" ? "light" : "dark");
 });
 
-// Дата в шапке
 function updateHeaderDate() {
   const opts = { weekday: "short", day: "numeric", month: "long" };
-  $("header-date").textContent = new Date().toLocaleDateString("ru-RU", opts);
+  $("header-date").textContent = parseDateKey(selectedDate).toLocaleDateString("ru-RU", opts);
 }
 updateHeaderDate();
+
+// Переключатель дат
+function setSelectedDate(newKey) {
+  if (!newKey) return;
+  const tk = todayKey();
+  selectedDate = newKey > tk ? tk : newKey;
+  updateHeaderDate();
+  renderAll();
+}
+
+$("date-prev-btn").addEventListener("click", () => {
+  setSelectedDate(shiftDateKey(selectedDate, -1));
+});
+
+$("date-next-btn").addEventListener("click", () => {
+  if (selectedDate < todayKey()) {
+    setSelectedDate(shiftDateKey(selectedDate, 1));
+  }
+});
+
+$("date-today-btn").addEventListener("click", () => {
+  setSelectedDate(todayKey());
+});
+
+$("date-picker-input").addEventListener("change", (e) => {
+  if (e.target.value) setSelectedDate(e.target.value);
+});
 
 // Мгновенный показ приложения, если уже были залогинены
 if (localStorage.getItem(AUTH_FLAG_KEY) === "1") {
@@ -179,7 +233,6 @@ if (localStorage.getItem(AUTH_FLAG_KEY) === "1") {
   setTimeout(hideSplash, 380);
 }
 
-// Страховочный таймер, чтобы сплэш гарантированно скрылся
 setTimeout(hideSplash, 2200);
 
 // Авторизация
@@ -238,7 +291,7 @@ function saveState() {
   set(userDataRef, state).catch((err) => console.error("Ошибка сохранения:", err));
 }
 
-function getDay(key = todayKey()) {
+function getDay(key = selectedDate) {
   if (!state.days[key]) {
     state.days[key] = { habits: {}, foods: [], note: "", energy: 0 };
   }
@@ -265,7 +318,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
     btn.classList.add("active");
     $(`tab-${tab}`).classList.add("active");
-    $("page-title").textContent = tabTitles[tab] || "LifeOS";
+    $("page-title").textContent = tab === "today" ? formatReadableDate(selectedDate) : (tabTitles[tab] || "LifeOS");
   });
 });
 
@@ -316,9 +369,24 @@ function calcFoodTotals(day) {
   );
 }
 
-// 1. СЕГОДНЯ
+// 1. СЕГОДНЯ (или выбранная дата)
 function renderToday() {
-  const day = getDay();
+  const tk = todayKey();
+  const isToday = selectedDate === tk;
+  const activeTab = document.querySelector(".tab-btn.active")?.dataset.tab;
+  if (activeTab === "today") {
+    $("page-title").textContent = formatReadableDate(selectedDate);
+  }
+
+  $("active-date-label").textContent = isToday
+    ? `Сегодня · ${formatShortDate(selectedDate)}`
+    : formatReadableDate(selectedDate);
+  $("date-picker-input").value = selectedDate;
+  $("date-picker-input").max = tk;
+  $("date-next-btn").disabled = isToday;
+  $("date-today-btn").classList.toggle("hidden", isToday);
+
+  const day = getDay(selectedDate);
   const totals = calcFoodTotals(day);
   const goal = state.settings.calGoal || 2200;
 
@@ -329,24 +397,30 @@ function renderToday() {
   const pct = Math.min(1, totals.cal / goal);
   $("today-cal-ring").style.strokeDashoffset = circumference * (1 - pct);
 
-  // Вес
-  const sortedW = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
+  // Вес: показываем за выбранную дату, если есть, иначе последний до этой даты
+  const sortedW = [...state.weights]
+    .filter((w) => w.date <= selectedDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
   if (sortedW.length > 0) {
     const last = sortedW[sortedW.length - 1];
     $("today-weight-val").textContent = last.val;
-    if (sortedW.length > 1) {
-      const prev = sortedW[sortedW.length - 2];
-      const diff = (last.val - prev.val).toFixed(1);
-      $("today-weight-diff").textContent = `${diff > 0 ? "+" : ""}${diff} кг к прошлому`;
+    if (last.date === selectedDate) {
+      if (sortedW.length > 1) {
+        const prev = sortedW[sortedW.length - 2];
+        const diff = (last.val - prev.val).toFixed(1);
+        $("today-weight-diff").textContent = `${diff > 0 ? "+" : ""}${diff} кг к прошлому`;
+      } else {
+        $("today-weight-diff").textContent = "Записано за этот день";
+      }
     } else {
-      $("today-weight-diff").textContent = `Замер от ${last.date}`;
+      $("today-weight-diff").textContent = `Замер от ${formatShortDate(last.date)}`;
     }
   } else {
     $("today-weight-val").textContent = "—";
     $("today-weight-diff").textContent = "Нажми, чтобы записать";
   }
 
-  // Привычки на сегодня
+  // Привычки за выбранную дату
   const list = $("today-habits-list");
   if (!state.habits.length) {
     list.innerHTML = `<div class="card empty-state">Пока нет привычек. Нажми «+ Добавить».</div>`;
@@ -383,7 +457,7 @@ function renderToday() {
       btn.addEventListener("click", () => {
         const id = btn.dataset.habitToggle;
         const h = state.habits.find((x) => x.id === id);
-        const d = getDay();
+        const d = getDay(selectedDate);
         if (!h) return;
         const cur = Number(d.habits[id]) || 0;
         const target = h.type === "check" ? 1 : h.target || 1;
@@ -399,7 +473,7 @@ function renderToday() {
       btn.addEventListener("click", () => {
         const id = btn.dataset.habitInc;
         const h = state.habits.find((x) => x.id === id);
-        const d = getDay();
+        const d = getDay(selectedDate);
         const prev = Number(d.habits[id]) || 0;
         const next = prev + 1;
         d.habits[id] = next;
@@ -424,7 +498,7 @@ function renderToday() {
 }
 
 $("today-note").addEventListener("input", (e) => {
-  const d = getDay();
+  const d = getDay(selectedDate);
   d.note = e.target.value;
   $("note-status").textContent = "Сохранение...";
   clearTimeout(noteSaveTimer);
@@ -437,7 +511,7 @@ $("today-note").addEventListener("input", (e) => {
 document.querySelectorAll("#energy-pills button").forEach((b) => {
   b.addEventListener("click", () => {
     const val = Number(b.dataset.val);
-    const d = getDay();
+    const d = getDay(selectedDate);
     d.energy = val;
     document.querySelectorAll("#energy-pills button").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.val) === val);
@@ -452,10 +526,11 @@ $("today-cal-card").addEventListener("click", () => {
 });
 
 $("today-weight-card").addEventListener("click", () => {
+  const existing = state.weights.find((x) => x.date === selectedDate);
   const sortedW = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
-  const lastVal = sortedW.length ? sortedW[sortedW.length - 1].val : "";
+  const lastVal = existing ? existing.val : (sortedW.length ? sortedW[sortedW.length - 1].val : "");
   openSheet(
-    "Записать вес",
+    `Вес · ${formatReadableDate(selectedDate)}`,
     `
     <input type="number" step="0.1" id="w-input" placeholder="Например: 89.2" value="${lastVal}" />
     <button class="btn-primary" id="w-save">Сохранить</button>
@@ -464,10 +539,9 @@ $("today-weight-card").addEventListener("click", () => {
       body.querySelector("#w-save").addEventListener("click", () => {
         const val = parseFloat(body.querySelector("#w-input").value);
         if (!val) return;
-        const tk = todayKey();
-        const existing = state.weights.find((x) => x.date === tk);
-        if (existing) existing.val = val;
-        else state.weights.push({ date: tk, val });
+        const ex = state.weights.find((x) => x.date === selectedDate);
+        if (ex) ex.val = val;
+        else state.weights.push({ date: selectedDate, val });
         saveState();
         closeSheet();
         renderToday();
@@ -476,12 +550,16 @@ $("today-weight-card").addEventListener("click", () => {
   );
 });
 
-// 2. ПИТАНИЕ
+// 2. ПИТАНИЕ (за выбранную дату)
 function renderFood() {
-  const day = getDay();
+  const day = getDay(selectedDate);
   const totals = calcFoodTotals(day);
   const s = state.settings;
 
+  $("food-date-label").textContent =
+    selectedDate === todayKey()
+      ? "Съедено сегодня"
+      : `Съедено · ${formatReadableDate(selectedDate)}`;
   $("food-cal-total").textContent = Math.round(totals.cal);
   $("food-cal-goal-label").textContent = `/ ${s.calGoal} ккал`;
 
@@ -493,7 +571,6 @@ function renderFood() {
   $("food-f-bar").style.width = `${Math.min(100, (totals.f / (s.fGoal || 70)) * 100)}%`;
   $("food-c-bar").style.width = `${Math.min(100, (totals.c / (s.cGoal || 220)) * 100)}%`;
 
-  // Шаблоны
   const tplEl = $("food-templates-list");
   tplEl.innerHTML = state.foodTemplates
     .map(
@@ -509,7 +586,7 @@ function renderFood() {
     chip.addEventListener("click", () => {
       const t = state.foodTemplates.find((x) => x.id === chip.dataset.addTpl);
       if (!t) return;
-      const d = getDay();
+      const d = getDay(selectedDate);
       d.foods.push({
         id: "f" + Date.now(),
         name: t.name,
@@ -523,10 +600,9 @@ function renderFood() {
     });
   });
 
-  // Дневник за день
   const logEl = $("food-log-list");
   if (!day.foods.length) {
-    logEl.innerHTML = `<div class="card empty-state">Сегодня пока ничего не записано.</div>`;
+    logEl.innerHTML = `<div class="card empty-state">За этот день пока ничего не записано.</div>`;
   } else {
     logEl.innerHTML = day.foods
       .map(
@@ -545,7 +621,7 @@ function renderFood() {
 
     logEl.querySelectorAll("[data-del-food]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const d = getDay();
+        const d = getDay(selectedDate);
         d.foods = d.foods.filter((x) => x.id !== btn.dataset.delFood);
         saveState();
         renderAll();
@@ -554,7 +630,6 @@ function renderFood() {
   }
 }
 
-// Шторка добавления еды с живым поиском по foods.json + Open Food Facts
 $("open-add-food-btn").addEventListener("click", () => {
   let selectedItem = null;
 
@@ -732,7 +807,7 @@ $("open-add-food-btn").addEventListener("click", () => {
         const grams = unit === "pcs" ? qty * (selectedItem.pieceWeight || 100) : qty;
         const factor = grams / 100;
         const label = unit === "pcs" ? `${qty} шт` : `${Math.round(grams)} г`;
-        const d = getDay();
+        const d = getDay(selectedDate);
         d.foods.push({
           id: "f" + Date.now(),
           name: `${selectedItem.name} (${label})`,
@@ -750,7 +825,7 @@ $("open-add-food-btn").addEventListener("click", () => {
         const name = body.querySelector("#f-name").value.trim();
         const cal = Number(body.querySelector("#f-cal").value) || 0;
         if (!name || !cal) return;
-        const d = getDay();
+        const d = getDay(selectedDate);
         d.foods.push({
           id: "f" + Date.now(),
           name,
@@ -1039,13 +1114,201 @@ $("open-add-workout-btn").addEventListener("click", () => {
         if (!title) return;
         state.workouts.push({
           id: "w" + Date.now(),
-          date: todayKey(),
+          date: selectedDate,
           title,
           notes: body.querySelector("#wo-notes").value.trim()
         });
         saveState();
         closeSheet();
         renderSport();
+      });
+    }
+  );
+});
+
+// 5. ПРОГРЕСС И СТАТИСТИКА
+function buildWeightChartSvg(weights) {
+  if (!weights.length) {
+    return `<div class="muted small">Пока нет замеров веса. Нажми на карточку «Вес» на вкладке «Сегодня».</div>`;
+  }
+  const sorted = [...weights].sort((a, b) => a.date.localeCompare(b.date)).slice(-15);
+  if (sorted.length === 1) {
+    return `<div class="muted small">Замер от ${formatShortDate(sorted[0].date)}: <strong>${sorted[0].val} кг</strong>. Добавь ещё хотя бы один, чтобы построить график.</div>`;
+  }
+  const w = 300;
+  const h = 110;
+  const padX = 14;
+  const padY = 18;
+  const vals = sorted.map((x) => Number(x.val));
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+
+  const pts = sorted.map((item, i) => {
+    const x = padX + (i / (sorted.length - 1)) * (w - padX * 2);
+    const y = h - padY - ((Number(item.val) - min) / span) * (h - padY * 2);
+    return { x, y, val: item.val, date: item.date };
+  });
+
+  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const circles = pts
+    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="var(--accent)" />`)
+    .join("");
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
+      <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+      ${circles}
+      <text x="${padX}" y="12" fill="var(--text-muted)" font-size="10">${max} кг</text>
+      <text x="${padX}" y="${h - 4}" fill="var(--text-muted)" font-size="10">${min} кг</text>
+      <text x="${w - padX}" y="${h - 4}" fill="var(--text-muted)" font-size="10" text-anchor="end">${formatShortDate(sorted[sorted.length - 1].date)}</text>
+    </svg>
+  `;
+}
+
+function calcHabitStreak(habit) {
+  let streak = 0;
+  let cursor = todayKey();
+  const target = habit.type === "check" ? 1 : habit.target || 1;
+  for (let i = 0; i < 365; i++) {
+    const day = state.days[cursor];
+    const val = day && day.habits ? Number(day.habits[habit.id]) || 0 : 0;
+    if (val >= target) {
+      streak++;
+    } else if (i === 0) {
+      // Сегодня ещё не закончено — продолжаем считать со вчера
+    } else {
+      break;
+    }
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
+}
+
+$("stats-btn").addEventListener("click", () => {
+  const tk = todayKey();
+  const last7 = Array.from({ length: 7 }, (_, i) => shiftDateKey(tk, -i));
+  const last14 = Array.from({ length: 14 }, (_, i) => shiftDateKey(tk, -(13 - i)));
+
+  // Средние за 7 дней
+  let calSum = 0;
+  let calDays = 0;
+  let enSum = 0;
+  let enDays = 0;
+  last7.forEach((k) => {
+    const d = state.days[k];
+    if (!d) return;
+    const t = calcFoodTotals(d);
+    if (t.cal > 0) {
+      calSum += t.cal;
+      calDays++;
+    }
+    if (Number(d.energy) > 0) {
+      enSum += Number(d.energy);
+      enDays++;
+    }
+  });
+  const avgCal = calDays ? `${Math.round(calSum / calDays)} ккал` : "—";
+  const avgEn = enDays ? `${(enSum / enDays).toFixed(1)} / 5` : "—";
+
+  // Вес: разница
+  const sortedW = [...state.weights].sort((a, b) => a.date.localeCompare(b.date));
+  let weightDiffText = "";
+  if (sortedW.length >= 2) {
+    const diff = (sortedW[sortedW.length - 1].val - sortedW[0].val).toFixed(1);
+    weightDiffText = `${diff > 0 ? "+" : ""}${diff} кг`;
+  }
+
+  // Сетка привычек за 14 дней
+  const habitsHtml = state.habits.length
+    ? state.habits
+        .map((h) => {
+          const target = h.type === "check" ? 1 : h.target || 1;
+          const streak = calcHabitStreak(h);
+          const dots = last14
+            .map((k) => {
+              const d = state.days[k];
+              const done = d && d.habits && (Number(d.habits[h.id]) || 0) >= target;
+              return `<div class="heatmap-dot ${done ? "done" : ""}" title="${k}"></div>`;
+            })
+            .join("");
+          return `
+            <div class="habit-heatmap-row">
+              <div class="habit-heatmap-head">
+                <span>${escapeHtml(h.title)}</span>
+                <span class="habit-streak">${streak > 0 ? `🔥 ${streak} дн.` : "—"}</span>
+              </div>
+              <div class="heatmap-dots">${dots}</div>
+            </div>`;
+        })
+        .join("")
+    : `<div class="muted small">Пока нет привычек.</div>`;
+
+  // История заметок
+  const notes = Object.entries(state.days)
+    .filter(([, d]) => (d.note && d.note.trim()) || Number(d.energy) > 0)
+    .sort(([a], [b]) => b.localeCompare(a));
+
+  const notesHtml = notes.length
+    ? notes
+        .map(
+          ([k, d]) => `
+          <div class="note-history-item" data-jump-date="${k}">
+            <div class="note-history-head">
+              <span>${formatReadableDate(k)} · ${formatShortDate(k)}</span>
+              ${Number(d.energy) > 0 ? `<span class="energy-badge">⚡ ${d.energy}/5</span>` : ""}
+            </div>
+            ${d.note && d.note.trim() ? `<div class="note-history-text">${escapeHtml(d.note)}</div>` : `<div class="muted small">Без текста заметки</div>`}
+          </div>`
+        )
+        .join("")
+    : `<div class="muted small">Сохранённых заметок пока нет.</div>`;
+
+  openSheet(
+    "Прогресс и история",
+    `
+    <div class="stats-kpi-grid">
+      <div class="stats-kpi">
+        <div class="muted small">Средний калораж (7 дн)</div>
+        <div class="kpi-val">${avgCal}</div>
+      </div>
+      <div class="stats-kpi">
+        <div class="muted small">Средняя энергия (7 дн)</div>
+        <div class="kpi-val">${avgEn}</div>
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <div class="stats-title">
+        <span>Динамика веса</span>
+        <span class="muted small">${weightDiffText}</span>
+      </div>
+      ${buildWeightChartSvg(state.weights)}
+    </div>
+
+    <div class="stats-section">
+      <div class="stats-title">
+        <span>Привычки · 14 дней</span>
+      </div>
+      ${habitsHtml}
+    </div>
+
+    <div class="stats-section">
+      <div class="stats-title">
+        <span>История заметок</span>
+        <span class="muted small">нажми, чтобы открыть день</span>
+      </div>
+      <div class="list-stack">${notesHtml}</div>
+    </div>
+    `,
+    (body) => {
+      body.querySelectorAll("[data-jump-date]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const targetDate = el.dataset.jumpDate;
+          closeSheet();
+          document.querySelector('.tab-btn[data-tab="today"]').click();
+          setSelectedDate(targetDate);
+        });
       });
     }
   );
